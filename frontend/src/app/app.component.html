@@ -1,0 +1,283 @@
+<div class="app-container" [attr.data-theme]="currentTheme">
+  <header class="header">
+    <div class="header-content">
+      <h1>💰 Monthly Budget Tracker</h1>
+      <div class="header-actions">
+        <button class="theme-btn" (click)="toggleTheme()">
+          {{ currentTheme === 'light' ? '🌙' : currentTheme === 'dark' ? '🌊' : '☀️' }} Theme
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button 
+      [class.active]="activeTab === 'dashboard'" 
+      (click)="setTab('dashboard')">
+      📊 Dashboard
+    </button>
+    <button 
+      [class.active]="activeTab === 'expenses'" 
+      (click)="setTab('expenses')">
+      💸 Expenses
+    </button>
+    <button 
+      [class.active]="activeTab === 'income'" 
+      (click)="setTab('income')">
+      💵 Income
+    </button>
+    <button 
+      [class.active]="activeTab === 'savings'" 
+      (click)="setTab('savings')">
+      🏦 Savings
+    </button>
+    <button 
+      [class.active]="activeTab === 'projections'" 
+      (click)="setTab('projections')">
+      📈 Projections
+    </button>
+  </nav>
+
+  <main class="main-content">
+    <!-- Dashboard Tab -->
+    <div *ngIf="activeTab === 'dashboard'" class="tab-content">
+      <div class="summary-cards">
+        <div class="card summary-card income-card">
+          <h3>Total Income</h3>
+          <p class="amount">${{ totalIncome.toFixed(2) }}</p>
+        </div>
+        <div class="card summary-card expense-card">
+          <h3>Total Expenses</h3>
+          <p class="amount">${{ totalExpenses.toFixed(2) }}</p>
+        </div>
+        <div class="card summary-card savings-card">
+          <h3>Total Savings</h3>
+          <p class="amount">${{ totalSavings.toFixed(2) }}</p>
+        </div>
+        <div class="card summary-card balance-card">
+          <h3>Net Balance</h3>
+          <p class="amount">${{ (totalIncome - totalExpenses - totalSavings).toFixed(2) }}</p>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <canvas id="expenseChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expenses Tab -->
+    <div *ngIf="activeTab === 'expenses'" class="tab-content">
+      <div class="card">
+        <h2>Add New Expense</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" [(ngModel)]="newExpense.date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select [(ngModel)]="newExpense.category" class="form-control">
+              <option value="">Select Category</option>
+              <option *ngFor="let cat of expenseCategories" [value]="cat">{{ cat }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Amount ($)</label>
+            <input type="number" [(ngModel)]="newExpense.amount" class="form-control" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" [(ngModel)]="newExpense.description" class="form-control">
+          </div>
+        </div>
+        <button (click)="addExpense()" class="btn btn-primary">Add Expense</button>
+      </div>
+
+      <div class="card">
+        <h2>Expense History</h2>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Description</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let expense of expenses">
+                <td>{{ expense.date | date:'mediumDate' }}</td>
+                <td>{{ expense.category }}</td>
+                <td>${{ (+expense.amount).toFixed(2) }}</td>
+                <td>{{ expense.description }}</td>
+                <td>
+                  <button (click)="deleteExpense(expense.id!)" class="btn btn-danger btn-sm">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Income Tab -->
+    <div *ngIf="activeTab === 'income'" class="tab-content">
+      <div class="card">
+        <h2>Add New Income</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" [(ngModel)]="newIncome.date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Source</label>
+            <select [(ngModel)]="newIncome.source" class="form-control">
+              <option value="">Select Source</option>
+              <option *ngFor="let source of incomeSources" [value]="source">{{ source }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Amount ($)</label>
+            <input type="number" [(ngModel)]="newIncome.amount" class="form-control" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" [(ngModel)]="newIncome.description" class="form-control">
+          </div>
+        </div>
+        <button (click)="addIncome()" class="btn btn-primary">Add Income</button>
+      </div>
+
+      <div class="card">
+        <h2>Income History</h2>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Source</th>
+                <th>Amount</th>
+                <th>Description</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let inc of income">
+                <td>{{ inc.date | date:'mediumDate' }}</td>
+                <td>{{ inc.source }}</td>
+                <td>${{ (+inc.amount).toFixed(2) }}</td>
+                <td>{{ inc.description }}</td>
+                <td>
+                  <button (click)="deleteIncome(inc.id!)" class="btn btn-danger btn-sm">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Savings Tab -->
+    <div *ngIf="activeTab === 'savings'" class="tab-content">
+      <div class="card">
+        <h2>Add Savings Contribution</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" [(ngModel)]="newSavings.date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Account Type</label>
+            <select [(ngModel)]="newSavings.account_type" class="form-control">
+              <option value="">Select Account</option>
+              <option *ngFor="let acc of savingsAccounts" [value]="acc">{{ acc }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Amount ($)</label>
+            <input type="number" [(ngModel)]="newSavings.amount" class="form-control" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" [(ngModel)]="newSavings.description" class="form-control">
+          </div>
+        </div>
+        <button (click)="addSavings()" class="btn btn-primary">Add Contribution</button>
+      </div>
+
+      <div class="card">
+        <h2>Savings History</h2>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Account</th>
+                <th>Amount</th>
+                <th>Description</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let save of savings">
+                <td>{{ save.date | date:'mediumDate' }}</td>
+                <td>{{ save.account_type }}</td>
+                <td>${{ (+save.amount).toFixed(2) }}</td>
+                <td>{{ save.description }}</td>
+                <td>
+                  <button (click)="deleteSavings(save.id!)" class="btn btn-danger btn-sm">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Projections Tab -->
+    <div *ngIf="activeTab === 'projections'" class="tab-content">
+      <div class="card">
+        <h2>Investment Projections</h2>
+        <div class="projection-settings">
+          <div *ngFor="let proj of projections" class="projection-item">
+            <h3>{{ proj.account_type }}</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Current Balance ($)</label>
+                <input type="number" [(ngModel)]="proj.current_balance" class="form-control" step="0.01">
+              </div>
+              <div class="form-group">
+                <label>Annual Return Rate (%)</label>
+                <input type="number" [(ngModel)]="proj.annual_return_rate" class="form-control" step="0.1">
+              </div>
+              <div class="form-group">
+                <label>Monthly Contribution ($)</label>
+                <input type="number" [(ngModel)]="proj.monthly_contribution" class="form-control" step="0.01">
+              </div>
+              <div class="form-group">
+                <button (click)="updateProjection(proj)" class="btn btn-primary">Update</button>
+              </div>
+            </div>
+            <div class="projection-results">
+              <p><strong>5 years:</strong> ${{ calculateProjection(proj, 5) | number:'1.2-2' }}</p>
+              <p><strong>10 years:</strong> ${{ calculateProjection(proj, 10) | number:'1.2-2' }}</p>
+              <p><strong>20 years:</strong> ${{ calculateProjection(proj, 20) | number:'1.2-2' }}</p>
+              <p><strong>30 years:</strong> ${{ calculateProjection(proj, 30) | number:'1.2-2' }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <canvas id="projectionChart"></canvas>
+      </div>
+    </div>
+  </main>
+</div>

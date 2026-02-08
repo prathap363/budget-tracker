@@ -1,0 +1,53 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: budget_db
+    environment:
+      POSTGRES_DB: budget_tracker
+      POSTGRES_USER: budget_user
+      POSTGRES_PASSWORD: budget_pass123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - budget_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budget_user -d budget_tracker"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  backend:
+    build:
+      context: ./backend
+    container_name: budget_backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: budget_tracker
+      DB_USER: budget_user
+      DB_PASSWORD: budget_pass123
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - budget_network
+  frontend:
+    build:
+      context: ./frontend
+    container_name: budget_frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - budget_network
+volumes:
+  postgres_data:
+networks:
+  budget_network:
